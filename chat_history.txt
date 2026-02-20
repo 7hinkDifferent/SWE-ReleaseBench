@@ -79,3 +79,8 @@ Release notes 的质量参差不齐，有些项目的 changelog 写得很详细�
 测试覆盖率问题：不是所有 release 的新功能都有对应的新测试
 总结：和 SWE-bench Pro / PolyBench 不撞车，但和 SWE-EVO 高度重合。不过 SWE-EVO 做得很初步（48 task、Python only），你完全可以在规模、多语言、pipeline 自动化、难度分级等方面做出显著差异化，把它做成一个更完整、更有影响力的 benchmark。
 
+---
+
+我还想到一点补充的，就是我们评测agent的时候，需要和基础模型LLM解耦，即agent框架是一个维度，LLM基础模型是另一个维度。
+举个例子来说，pi agent可能是一个baseline的agent框架，可以接入不同的模型进行横向对比，纵向可以和codex、claude code这种agent对比，claude code和codex、opencode这些也可以接入不同的模型，感觉可以测试拿到的结果很丰富！
+
