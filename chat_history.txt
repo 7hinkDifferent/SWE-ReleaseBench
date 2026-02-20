@@ -1,0 +1,81 @@
+hey，我准备做一个coding benchmark。首先，我想了解一下SWE-bench这个论文以及codebase是怎么做的，codebase我已经克隆到本地了SWE-bench/
+
+---
+
+我的benchmark思路是这样的：现在的coding agent逐渐投入到大家的生产工作中，但是可能在一些长程任务上表现还是不佳，例如从0到1构建一个项目，或者在已有项目上做比较大的改动。
+现有的benchmark，例如SWE-bench只是评测单个issue对应的commit，已经跟不上现在coding agent的配置了，现在的coding agent支持了长上下文、skills、memory等功能，我们的benchmark可以更加有难度，更加贴近生产。
+所以我的思路是做一个Release-bench，和SWE-bench很像，也是在一些热门规范的repo中搜集题目，不同的地方在于，SWE-bench使用的是issues，我们使用的是releases。好处在于，不同的releases之间都有changelog，这个可以作为很好的problem statement，同时两次changelog之间的单元测试也可以作为很好的评测releases有没有被很好完成。这个任务足够有难度，能够很好地榨干coding agent的各种能力，也能更加真实地评价coding agent在复杂代码工程中的表现。
+我们能在很大程度上复用SWE-bench搜集数据的方法、评测指标、trajectory收集、环境设置、评测方法、leaderboard设计等，所以应该是一个能快速上手解决的项目。
+不过在正式开始之前，我们需要再细化一下这个benchmark设计的思想、方法、实施细节等，例如coding agent评测的时候可以使用ralph（循环让agent执行项目的目标，直到agent输出任务完成才结束），再例如不能让coding agent联网查询相关的资料以及看git提交记录（这样就会直接泄漏题目啦）
+
+---
+
+我觉得你的思路完全正确，我可以comment几句，然后你综合我的判断咱们给这个项目写一个文档，然后就开始干活吧：
+1. 任务粒度控制，你说的非常对，我觉得我们有几个方法可以判断，一个是改变的版本号会提示改变有多大，两个release之间有多少commit，一个是changelog质量和diff文件数量，覆盖率可以看最新的单元测试对于旧的代码是否有不通过的，如果有则说明会覆盖新的改动，这个和SWE-bench的思路好像是一样的，我们也可以根据指标来判断任务难度；
+2. 信息泄露防护，你说的完全对，我们不能提供.git信息，关于未来版本信息的文件可能不需要担心，因为我们使用的是上一个release的codebase，但是给的是下一个release的changelog的目标，就算有未来规划也不会细致到文件，所以可能还好，至于断网在beta版本是需要的，但是再进一步的话coding agent的很多能力就是来源于联网，所以咱们也得看看怎么不限制联网能力且不泄漏题目；
+3. RALPH 评测循环，你说的几点都是完全正确的；
+4. 评测指标设计，这个也是完全可以做的，SWE-bench就是很好的参考；
+5. 数据结构设计，暂时没有更多的想法，我们可以根据实际实现的情况再进一步细化；
+6. 仓库选择标准，你说的很对，我们可以先使用SWE-bench挑选的仓库，这样既能保证质量，也能直接和SWE-bench的leaderboard进行对比，体现我们bench的有效性和难度，另外我们也应该提供类似于SWE-bench搜集数据的脚本，这样可以持续集成更新的数据。
+
+关于你的建议部分：
+1. pilot study完全正确；
+2. 分难度等级也完全正确，你可以综合你的分析和我的comments，给出分级难度指标；
+3. changelog 增强，我觉得这个可以暂时不做。我们要贴合生产环境的设计，也可以对比changelog的编写规范对coding agent实际执行的影响，这对现在和未来让coding agent接管绝大部分代码编写工作具有很好的现实意义。如果咱们初期测试下来changelog不够的话，我们或许可能再补充两次之间的commit、issues、pr等信息的标题；
+4. 依赖变更处理，这个我们可以提供两个版本的环境，一个提供了依赖升级，一个不提供，然后我们观察一下这个影响是否巨大。
+
+最后你看看还有什么需要确认的地方？
+
+---
+
+我和我的协作者一起讨论了一下，再明确了几个点：
+1. 只提供changelog，这个和现在人用coding agent写代码还是很像的，就是prd文档。那么意义在于启示我们如何写好prd文档和ai协作，所以你之前提到的给changelog扩写还是有必要的，这一点可以补充上，咱们可以做两个版本的实验对照；
+2. changelog是否足够，咱们可以构建一个changelog之间的commits、pr、issues的信息（只提供title），放在一个文件里，这个可以提供更加长程的规划。如果不使用，那么可以作为对照，充分考验agent长程规划能力；如果提供，可以看到人的指导有多大的作用；
+3. 综合上述两点，其实就是2x2的一个设计思路了，是否扩写changelog、是否提供额外的trajectory信息。再加上咱们是否提供联网等外部信息能力，提供skills等能力，就是一个很完善的实验了。
+
+另外，我让一个文献调研的agent调研了一下相关的工作，有一些相似的工作你可以进行参考，咱们思考一下我们的独特贡献在哪里，初步我的贡献想法放在了contributions.txt文件下，你还可以进一步完善。我把相关的仓库也clone到本地了，即SWE-bench_Pro-os/和SWE-EVO/，文献调研结果如下：
+
+你的 Release-bench 思路和一个已有工作高度重合：SWE-EVO（FPT Software AI Center，2024年12月 arxiv 2512.18470）。核心思路几乎一模一样——用 release notes 作为 problem statement，用版本间的测试套件作为评测标准。但它有明显的局限性，这恰恰是你的机会。
+
+下面是完整的竞品分析：
+1. SWE-EVO（直接竞品，高度重合）
+来源：FPT Software AI Center + 墨尔本大学
+数据：7 个成熟 Python 开源项目的 release notes + commit histories
+规模：仅 48 个任务（非常小）
+难度：平均修改 21 个文件，874 个测试/实例
+结果：GPT-5 + OpenHands 仅 21%（对比 SWE-Bench Verified 65%）
+评测指标：提出了 Fix Rate（部分完成度）
+局限：只有 Python，只有 7 个 repo，只有 48 个 task，规模太小统计意义有限
+这是你最需要关注的。好消息是它做得比较粗糙，规模很小，你有很大的改进空间。
+
+2. SWE-bench Pro（不撞车）
+来源：Scale AI，2025年9月
+本质：还是 issue-based，只是选了更难的 issue
+1,865 个问题，41 个 repo（11 公开 + 12 held-out + 18 商业私有）
+重点在抗污染（GPL 许可证 + 商业代码库）和企业级复杂度
+平均 patch 107.4 行，跨 4.1 个文件
+GPT-5 得分 23.3%
+和你的思路不同维度：它是"更难的 issue"，你是"release 级别的演进"
+3. SWE-PolyBench（不撞车）
+来源：Amazon，2025年4月
+2,110 个实例，21 个 repo，覆盖 Java/JS/TS/Python
+本质还是 issue-based，只是扩展了语言多样性
+和你的思路正交：它解决的是语言覆盖问题，不是任务粒度问题
+4. Cline Bench（不撞车）
+来源：Cline 团队，2025年11月
+面向 local-first agent workflow 的评测
+不同赛道
+你的 Release-bench vs SWE-EVO 的差异化机会：
+规模：SWE-EVO 只有 48 个 task，统计意义弱。你可以做到数百甚至上千个 release pair，这是最大的差异化点
+多语言：SWE-EVO 只有 Python。你可以覆盖 Python/Java/JS/TS/Go/Rust 等，结合 PolyBench 的多语言思路但在 release 粒度上做
+更多 repo：7 个 repo 太少，你可以覆盖几十个热门项目
+难度分级：minor release vs major release 天然形成不同难度梯度，SWE-EVO 没有做这个
+评测现代 agent 能力：你提到的长上下文、skills、memory 等，SWE-EVO 只用了 OpenHands 和 SWE-agent 两个 scaffold，没有针对现代 agent 的特殊能力设计评测
+数据收集自动化：你可以做一个更 scalable 的 pipeline，持续从新 release 中收集数据（类似 SWE-bench Live 的思路）
+需要注意的风险：
+你必须在论文中充分讨论和对比 SWE-EVO，说清楚差异
+Release notes 的质量参差不齐，有些项目的 changelog 写得很详细，有些很简略，这会影响 problem statement 的质量
+两个 release 之间的 diff 可能非常大，需要设计合理的筛选标准来控制任务粒度
+测试覆盖率问题：不是所有 release 的新功能都有对应的新测试
+总结：和 SWE-bench Pro / PolyBench 不撞车，但和 SWE-EVO 高度重合。不过 SWE-EVO 做得很初步（48 task、Python only），你完全可以在规模、多语言、pipeline 自动化、难度分级等方面做出显著差异化，把它做成一个更完整、更有影响力的 benchmark。
+

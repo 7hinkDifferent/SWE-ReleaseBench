@@ -1,0 +1,23 @@
+Release-Bench 核心贡献（vs SWE-EVO 及其他 benchmark）
+
+1. 规模化 + 完整评测
+   - 数百至上千个 release pair（vs SWE-EVO 的 48 个），统计显著性强
+   - 真正在 Docker 中运行测试识别 FAIL_TO_PASS/PASS_TO_PASS（vs SWE-EVO 的占位符 "..."）
+   - 多语言覆盖 Python/Java/JS/TS/Go/Rust（vs SWE-EVO 仅 Python）
+   - 覆盖数十个高质量仓库（vs SWE-EVO 的 7 个）
+
+2. Guardrail 评测框架
+   - 铺平 SOTA coding agent（Claude Code、Cursor、Windsurf 等）的标准化评测路径
+   - 支持 RALPH 循环、skills、memory 等现代 agent 能力的评测
+   - 提供难度分级体系（Easy/Medium/Hard），基于版本跳跃、diff 规模等多维度
+
+3. PRD-Agent 交互研究（2×2 实验设计）
+   - 因子 A: 原始 changelog vs 扩写 changelog → 启示如何写好 PRD 与 AI 协作
+   - 因子 B: 无 trajectory info vs 有 commit/PR/issue 标题 → 量化人类指导的价值
+   - 扩展因子: 联网能力、agent skills、依赖环境、自检能力
+   - 这是 SWE-EVO 完全没有做的系统化实验设计
+
+4. 自动化 Pipeline + 持续集成
+   - 可扩展的数据收集脚本，支持添加新仓库
+   - 随新 release 发布自动更新数据集（类似 SWE-bench Live 思路）
+   - 与 SWE-bench 生态兼容，便于横向对比
